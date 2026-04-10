@@ -327,8 +327,8 @@
 
   </div>
 
-  <!-- Audio element (hidden native controls, custom UI below) -->
-  <audio id="audio" preload="auto">
+  <!-- Audio element: muted+autoplay is always allowed; JS unmutes it immediately -->
+  <audio id="audio" preload="auto" autoplay muted>
     <source src="assets/song.mp3" type="audio/mpeg">
   </audio>
 
@@ -416,18 +416,39 @@
       iconPause.style.display = playing ? '' : 'none';
     }
 
-    // Autoplay
+    // Autoplay strategy:
+    // 1. <audio muted autoplay> always plays (browsers allow muted autoplay).
+    // 2. On first 'playing' event, unmute immediately — works in Chrome/Edge.
+    // 3. If the browser keeps it muted, listen for any user gesture and unmute then.
     audio.volume = 1;
-    const playPromise = audio.play();
-    if (playPromise !== undefined) {
-      playPromise.then(() => {
-        setPlayingState(true);
-        autoplayNotice.textContent = '';
-      }).catch(() => {
+
+    function enableSound() {
+      audio.muted = false;
+      audio.volume = 1;
+      autoplayNotice.textContent = '';
+      document.removeEventListener('click', enableSound);
+      document.removeEventListener('keydown', enableSound);
+    }
+
+    audio.addEventListener('playing', () => {
+      setPlayingState(true);
+      // Attempt to unmute now that playback has started
+      audio.muted = false;
+      if (audio.muted) {
+        // Browser kept it muted — wait for any user interaction
+        autoplayNotice.textContent = 'Cliquez n\'importe où pour activer le son ♪';
+        document.addEventListener('click', enableSound, { once: true });
+        document.addEventListener('keydown', enableSound, { once: true });
+      }
+    }, { once: true });
+
+    // Fallback: if autoplay was blocked entirely, play on first interaction
+    audio.addEventListener('pause', () => {
+      if (audio.currentTime === 0) {
         setPlayingState(false);
         autoplayNotice.textContent = 'Cliquez sur ▶ pour commencer la lecture';
-      });
-    }
+      }
+    }, { once: true });
 
     btnPlay.addEventListener('click', () => {
       if (audio.paused) {
