@@ -215,6 +215,26 @@
 <body>
 
   <h1 class="title">Je Prends Ma Croix</h1>
+
+  <button id="btnPlayTop" onclick="togglePlay()" style="
+    background: none;
+    border: 1px solid rgba(201,169,110,0.5);
+    border-radius: 50%;
+    width: 48px;
+    height: 48px;
+    cursor: pointer;
+    color: #c9a96e;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 16px auto 0;
+    transition: background 0.2s, color 0.2s;
+  " onmouseover="this.style.background='rgba(201,169,110,0.12)';this.style.color='#fff'"
+     onmouseout="this.style.background='none';this.style.color='#c9a96e'">
+    <svg id="iconPlayTop" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"></polygon></svg>
+    <svg id="iconPauseTop" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="display:none"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+  </button>
+
   <div class="divider"></div>
 
   <div class="lyrics">
@@ -411,9 +431,25 @@
       return m + ':' + String(sec).padStart(2, '0');
     }
 
+    const iconPlayTop = document.getElementById('iconPlayTop');
+    const iconPauseTop = document.getElementById('iconPauseTop');
+
     function setPlayingState(playing) {
       iconPlay.style.display = playing ? 'none' : '';
       iconPause.style.display = playing ? '' : 'none';
+      iconPlayTop.style.display = playing ? 'none' : '';
+      iconPauseTop.style.display = playing ? '' : 'none';
+    }
+
+    function togglePlay() {
+      if (audio.paused) {
+        audio.play();
+        setPlayingState(true);
+        autoplayNotice.textContent = '';
+      } else {
+        audio.pause();
+        setPlayingState(false);
+      }
     }
 
     // Autoplay strategy:
@@ -450,16 +486,7 @@
       }
     }, { once: true });
 
-    btnPlay.addEventListener('click', () => {
-      if (audio.paused) {
-        audio.play();
-        setPlayingState(true);
-        autoplayNotice.textContent = '';
-      } else {
-        audio.pause();
-        setPlayingState(false);
-      }
-    });
+    btnPlay.addEventListener('click', togglePlay);
 
     audio.addEventListener('ended', () => setPlayingState(false));
 
